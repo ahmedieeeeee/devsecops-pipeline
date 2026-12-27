@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Create a dedicated non-root user; the app never runs as root.
-RUN addgroup -S appgroup && adduser -S -G appgroup -u 10001 appuser
+RUN apk upgrade --no-cache && pip install --no-cache-dir --upgrade 'msgpack>=1.2.3' 'setuptools>=78.1.1' 'urllib3>=2.8.0' && addgroup -S appgroup && adduser -S -G appgroup -u 10001 appuser
 
 # Copy only the secure application code (stdlib-only, so no pip install).
 COPY app/__init__.py app/secure.py app/main.py ./app/
