@@ -125,7 +125,8 @@ Run the scanners locally (optional; these are what CI installs):
 pip install -r requirements-dev.txt
 bandit -c .bandit -ll -r app/secure.py app/main.py policy/ --exclude app/vulnerable.py
 semgrep --config .semgrep.yml --error app/secure.py app/main.py policy/
-pip-audit -r requirements.txt -r requirements-dev.txt
+pip-audit -r requirements.txt   # shipped deps: strict, no ignores
+pip-audit -r requirements-dev.txt  # dev scanners: see CVE note below
 ```
 
 ## Scope and limitations (honest)
@@ -139,6 +140,14 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   compatible singular `[allowlist]` form scoped to the exact teaching
   file and placeholder literal. The teaching file itself is unchanged in
   intent: still labelled DO NOT USE, still never shipped.
+- **pip-audit and semgrep's pinned transitive deps:** semgrep pins
+  `mcp==1.29.0` and `wcmatch==8.5.2`, which carry 7 known CVEs whose
+  fixed versions conflict with semgrep's own pins (bumping them gives
+  `ResolutionImpossible`). The shipped runtime audit
+  (`requirements.txt`) stays strict with no ignores; the dev-tooling
+  audit ignores exactly those 7 CVE IDs, documented in the workflow,
+  so any new advisory still fails CI. Remove the ignores when semgrep
+  allows the fixed versions.
 - **The sample app is a teaching demo**, not a production service: an
   in-memory SQLite database, placeholder users, and no HTTP layer. Its
   job is to make each vulnerability and fix concrete and testable.

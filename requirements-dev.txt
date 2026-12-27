@@ -1,7 +1,13 @@
-# Scanner tooling used by the CI jobs (and audited by pip-audit).
+# Scanner tooling used by the CI jobs (audited by pip-audit).
 # Minimum versions rather than exact pins: this demo has no lockfile yet,
 # which the README lists as a limitation. A production repo should pin
 # exact versions (or use a lockfile) and update them with Dependabot.
-bandit>=1.7.10
-pip-audit>=2.7.0
-semgrep>=1.80.0
+#
+# Known issue: semgrep pins transitive deps mcp==1.29.0 / wcmatch==8.5.2
+# with known CVEs; fixed versions conflict with semgrep's pins, so the
+# workflow ignores exactly those 7 CVEs for dev tooling only (never for
+# shipped runtime deps in requirements.txt). See the dependency-scan
+# job in .github/workflows/devsecops.yml.
+bandit>=1.9.0
+pip-audit>=2.10.0
+semgrep>=1.150.0
