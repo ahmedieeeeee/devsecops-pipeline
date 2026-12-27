@@ -1,0 +1,19 @@
+# Deliberately BAD workflow fixture for tests. Do not use as a template.
+# It violates pipeline policy on purpose: write-all permissions, an
+# unpinned action, no scanners, no fail gates, and a masked failure.
+name: Bad Pipeline
+
+on:
+  push:
+    branches: [main]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+      - name: Build (failures masked)
+        continue-on-error: true
+        run: echo "shipping without any security checks"
