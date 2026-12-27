@@ -63,10 +63,13 @@ jobs:
       # -ll = report medium severity and above; Bandit exits non-zero on
       # findings at that level, which is the fail gate.
       # app/vulnerable.py is deliberately NOT scanned or shipped: it is a
-      # labelled teaching demo (see docs/vuln-to-fix.md). Only the code
-      # that goes into the image is gated.
+      # labelled teaching demo (see docs/vuln-to-fix.md) whose intentional
+      # SQLi/pickle/shell=True examples would fail SAST by design. It is
+      # excluded twice: not a scan target, and named in --exclude. Only
+      # the code that goes into the image is gated. NOTE: .bandit must be
+      # YAML -- `bandit -c` does not parse INI config files.
       - name: Bandit (medium severity and above fails the build)
-        run: bandit -c .bandit -ll -r app/secure.py app/main.py policy/
+        run: bandit -c .bandit -ll -r app/secure.py app/main.py policy/ --exclude app/vulnerable.py
       # --error makes Semgrep exit non-zero when a custom rule matches.
       - name: Semgrep custom rules (findings fail the build)
         run: semgrep --config .semgrep.yml --error app/secure.py app/main.py policy/
@@ -103,8 +106,9 @@ jobs:
         with:
           fetch-depth: 0
       # gitleaks-action fails the job when it finds a leaked secret.
-      # .gitleaks.toml narrows the single allowlist to the labelled
-      # placeholder in the teaching file.
+      # .gitleaks.toml narrows the single allowlist to the exact teaching
+      # file + exact placeholder literal (singular [allowlist] syntax for
+      # compatibility with the gitleaks version bundled in the action).
       - name: Run gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
