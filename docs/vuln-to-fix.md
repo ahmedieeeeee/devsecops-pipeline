@@ -26,8 +26,10 @@ rule that is meant to catch a regression.
   (in production: injected by a secret manager / platform secret store),
   fails closed with a clear error when it is missing, and never logs the
   value. `app/main.py` prints only whether a secret is configured.
-- **Caught by:** gitleaks in CI (with one narrow, exact-path allowlist for
-  the labelled placeholder file — see `.gitleaks.toml`), Bandit (B105/B106
+- **Caught by:** gitleaks in CI (with one narrow allowlist for the exact
+  teaching-file path and exact placeholder literal, in the compatible
+  singular `[allowlist]` syntax — see `.gitleaks.toml`; the demo line also
+  carries an inline `gitleaks:allow` comment), Bandit (B105/B106
   hardcoded password checks), and the custom Semgrep rule
   `hardcoded-secret-assignment`.
 
@@ -63,3 +65,22 @@ rule that is meant to catch a regression.
   directory.
 - Dockerfile: slim base image, dedicated non-root user, and only the
   secure modules copied in — the vulnerable file cannot ship by accident.
+
+## Why the teaching file does not fail CI
+
+`app/vulnerable.py` would fail SAST and secret scanning by design — that
+is the point of the demo. CI therefore scopes the gates to the shipped
+code, visibly and narrowly:
+
+- **Bandit** scans `app/secure.py`, `app/main.py`, and `policy/`, and the
+  workflow also passes `--exclude app/vulnerable.py`. `.bandit` is YAML
+  because `bandit -c` parses YAML config (an INI-style file caused the
+  first CI failure).
+- **Semgrep** scans the same shipped-code targets with `--error`.
+- **gitleaks** scans full history with one allowlist: the exact path
+  `app/vulnerable.py` and the exact placeholder literal, using singular
+  `[allowlist]` syntax so older scanner versions honour it.
+- The file is never imported by the secure app (a test enforces this)
+  and never copied into the Docker image, so excluding it from scan
+  targets does not weaken the shipped artifact. A real secret must never
+  be pasted into it — the allowlist would hide it.
