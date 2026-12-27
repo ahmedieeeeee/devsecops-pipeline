@@ -7,15 +7,35 @@ title = "devsecops-pipeline gitleaks config"
 [extend]
 useDefault = true
 
-# Single, narrow allowlist: app/vulnerable.py is a labelled teaching demo
-# whose only "secret" is the literal placeholder
-# PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET. Allowlisting by exact path
-# (not by a broad regex) keeps every other file fully scanned.
+# Single, narrow allowlist for the teaching demo.
+#
+# app/vulnerable.py intentionally demonstrates a hardcoded secret; its
+# only "secret" is the literal placeholder
+# PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET (not a real credential).
+# Without this allowlist the secret-scan job fails on that demo line.
+#
+# NOTE on syntax: this uses the singular [allowlist] table, not the newer
+# [[allowlists]] array-of-tables (added in gitleaks v8.25.0). The singular
+# form is understood by both older gitleaks versions bundled with
+# gitleaks-action@v2 and current releases, so the allowlist cannot be
+# silently ignored by an older scanner. Do not mix both forms.
+#
+# The allowlist is narrow in two ways:
+#   - paths: only the exact teaching file, and
+#   - regexes: only the exact labelled placeholder literal (which also
+#     covers the test that asserts the placeholder is present).
+# Every other file and every other secret-shaped string is fully scanned.
+# The demo line also carries an inline `gitleaks:allow` comment as a
+# second, line-scoped safeguard.
+#
 # Trade-off, stated honestly: a real secret pasted into that one file
-# would not be flagged, which is why the file is also excluded from the
-# Docker image and must never hold a real credential.
-[[allowlists]]
+# would not be flagged by the path rule, which is why the file is also
+# excluded from the Docker image and must never hold a real credential.
+[allowlist]
 description = "Labelled placeholder in teaching demo only (app/vulnerable.py)"
 paths = [
   '''^app/vulnerable\.py$''',
+]
+regexes = [
+  '''PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET''',
 ]

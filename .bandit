@@ -1,8 +1,23 @@
-# Bandit configuration (INI format).
-# The workflow runs: bandit -c .bandit -ll -r app/secure.py app/main.py policy/
+# Bandit configuration (YAML format).
+#
+# IMPORTANT: `bandit -c <file>` expects YAML, not INI. An earlier INI-style
+# version of this file made Bandit fail in CI with a config parse error
+# ("expected '<document start>', but found '<scalar>'"), which is why this
+# file is YAML now.
+#
+# The workflow runs:
+#   bandit -c .bandit -ll -r app/secure.py app/main.py policy/ \
+#       --exclude app/vulnerable.py
 # (-ll = medium severity and above fails the build.)
-# app/vulnerable.py is excluded by not being listed as a scan target: it is
-# a labelled teaching demo that is never shipped. Tests are excluded here
-# because assert statements (B101) are expected in test code.
-[bandit]
-exclude_dirs = ./tests,./.git
+#
+# app/vulnerable.py is excluded twice, on purpose:
+#   1. it is not listed as a scan target, and
+#   2. --exclude names it explicitly in the workflow.
+# It is a labelled teaching demo (DO NOT USE) that is never imported by
+# the secure app and never copied into the Docker image; see
+# docs/vuln-to-fix.md. The pipeline gates the code that actually ships.
+# Tests are excluded here because assert statements (B101) are expected
+# in test code.
+exclude_dirs:
+  - tests
+  - .git

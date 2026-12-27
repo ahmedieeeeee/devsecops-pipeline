@@ -86,7 +86,7 @@ review to notice.
 .
 ├── .github/workflows/devsecops.yml   # the pipeline (5 jobs, fail gates)
 ├── .semgrep.yml                      # custom SAST rules
-├── .bandit                           # Bandit config
+├── .bandit                           # Bandit config (YAML; -c expects YAML)
 ├── .gitleaks.toml                    # gitleaks config (1 narrow allowlist)
 ├── Dockerfile                        # slim, non-root, secure code only
 ├── app/
@@ -123,18 +123,22 @@ Run the scanners locally (optional; these are what CI installs):
 
 ```bash
 pip install -r requirements-dev.txt
-bandit -c .bandit -ll -r app/secure.py app/main.py policy/
+bandit -c .bandit -ll -r app/secure.py app/main.py policy/ --exclude app/vulnerable.py
 semgrep --config .semgrep.yml --error app/secure.py app/main.py policy/
 pip-audit -r requirements.txt -r requirements-dev.txt
 ```
 
 ## Scope and limitations (honest)
 
-- **The workflow has not been run on GitHub from this workspace.** It was
-  authored and validated locally: the YAML parses, the policy checker
-  passes on it, and the unit tests pass. The first real run happens when
-  this repo is pushed; scanner versions and action tags may need small
-  adjustments at that point.
+- **First GitHub run found two config bugs, since fixed:** `.bandit` was
+  INI-style, but `bandit -c` expects YAML, so Bandit errored parsing its
+  config; and the gitleaks allowlist used the newer `[[allowlists]]`
+  syntax, which older gitleaks versions bundled with the action may not
+  honour. `.bandit` is YAML now, Bandit also names
+  `--exclude app/vulnerable.py` explicitly, and `.gitleaks.toml` uses the
+  compatible singular `[allowlist]` form scoped to the exact teaching
+  file and placeholder literal. The teaching file itself is unchanged in
+  intent: still labelled DO NOT USE, still never shipped.
 - **The sample app is a teaching demo**, not a production service: an
   in-memory SQLite database, placeholder users, and no HTTP layer. Its
   job is to make each vulnerability and fix concrete and testable.
@@ -151,7 +155,7 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   from the image.
 - No real secrets appear anywhere in this project — only the labelled
   placeholder — and no scan results or metrics are claimed, because the
-  pipeline has not run against a live repository yet.
+  pipeline results should be read from the Actions tab, not assumed.
 
 ## License
 
