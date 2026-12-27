@@ -1,0 +1,21 @@
+# gitleaks configuration.
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+title = "devsecops-pipeline gitleaks config"
+
+# Start from gitleaks' built-in rule set (cloud keys, tokens, private
+# keys, generic high-entropy secrets, ...).
+[extend]
+useDefault = true
+
+# Single, narrow allowlist: app/vulnerable.py is a labelled teaching demo
+# whose only "secret" is the literal placeholder
+# PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET. Allowlisting by exact path
+# (not by a broad regex) keeps every other file fully scanned.
+# Trade-off, stated honestly: a real secret pasted into that one file
+# would not be flagged, which is why the file is also excluded from the
+# Docker image and must never hold a real credential.
+[[allowlists]]
+description = "Labelled placeholder in teaching demo only (app/vulnerable.py)"
+paths = [
+  '''^app/vulnerable\.py$''',
+]

@@ -1,0 +1,8 @@
+# Bandit configuration (INI format).
+# The workflow runs: bandit -c .bandit -ll -r app/secure.py app/main.py policy/
+# (-ll = medium severity and above fails the build.)
+# app/vulnerable.py is excluded by not being listed as a scan target: it is
+# a labelled teaching demo that is never shipped. Tests are excluded here
+# because assert statements (B101) are expected in test code.
+[bandit]
+exclude_dirs = ./tests,./.git

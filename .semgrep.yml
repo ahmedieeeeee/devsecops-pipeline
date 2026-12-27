@@ -1,0 +1,48 @@
+# Custom Semgrep rules for this project.
+# Run with: semgrep --config .semgrep.yml --error app/secure.py app/main.py policy/
+# These complement (not replace) Semgrep's public rulesets; they encode the
+# exact anti-patterns demonstrated in app/vulnerable.py so the fixed code
+# cannot quietly regress into them.
+rules:
+  - id: hardcoded-secret-assignment
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Hardcoded secret assigned in source. Load secrets from the
+      environment or a secret manager instead (see app/secure.py).
+    pattern-regex: "(?i)(password|passwd|secret|api_key|access_token)\\s*=\\s*[\"'][^\"']+[\"']"
+
+  - id: sql-built-by-string-formatting
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL appears to be built with string formatting/concatenation.
+      Use parameterized queries with placeholders instead.
+    pattern-regex: "(?i)(execute|executemany)\\s*\\([^)]*(%|\\+|\\.format\\s*\\(|f[\"'])"
+
+  - id: unsafe-pickle-deserialization
+    languages: [python]
+    severity: ERROR
+    message: >-
+      pickle.loads on untrusted data allows arbitrary code execution.
+      Parse data with json instead (see parse_config_json in app/secure.py).
+    patterns:
+      - pattern: pickle.loads(...)
+      - pattern-not: pickle.loads("...")
+
+  - id: unsafe-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: >-
+      yaml.load without SafeLoader can construct arbitrary objects.
+      Use yaml.safe_load instead.
+    pattern: yaml.load(...)
+
+  - id: subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: >-
+      subprocess with shell=True risks command injection. Pass an
+      argument list with shell=False (the default) instead.
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)

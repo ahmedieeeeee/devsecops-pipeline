@@ -1,0 +1,4 @@
+# Runtime dependencies: none. The secure sample app is stdlib-only.
+# This file exists so the pip-audit step has an explicit runtime
+# requirements file to audit; add pinned dependencies here if the app
+# ever grows any.

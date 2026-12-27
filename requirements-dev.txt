@@ -1,0 +1,7 @@
+# Scanner tooling used by the CI jobs (and audited by pip-audit).
+# Minimum versions rather than exact pins: this demo has no lockfile yet,
+# which the README lists as a limitation. A production repo should pin
+# exact versions (or use a lockfile) and update them with Dependabot.
+bandit>=1.7.10
+pip-audit>=2.7.0
+semgrep>=1.80.0

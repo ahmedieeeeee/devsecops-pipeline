@@ -29,7 +29,7 @@ Pipeline-wide hardening:
   — no job can write to the repository.
 - **Pinned actions:** every `uses:` ref is a version tag, never a branch
   like `@main`; the policy checker enforces this.
-- **Triggers:** push and pull requests to `main`, a weekly schedule (so
+- **Triggers:** push and pull requests to `main`/`my-work`, a weekly schedule (so
   newly disclosed vulnerabilities surface even without code changes), and
   manual dispatch. Superseded runs on the same ref are cancelled.
 
@@ -104,16 +104,16 @@ Run the tests and the policy checker locally (Python 3.12, no installs
 needed — everything is stdlib):
 
 ```bash
-python -m unittest discover -s tests -v
-python -m policy.checker .github/workflows/devsecops.yml
-python -m policy.checker tests/fixtures/bad-workflow.yml   # exits 1, by design
-python -m policy.checker --json                            # machine-readable
+python3 -m unittest discover -s tests -v
+python3 -m policy.checker .github/workflows/devsecops.yml
+python3 -m policy.checker tests/fixtures/bad-workflow.yml   # exits 1, by design
+python3 -m policy.checker --json                            # machine-readable
 ```
 
 Run the secure demo app, directly or in Docker:
 
 ```bash
-python -m app.main
+python3 -m app.main
 docker build -t devsecops-demo .
 docker run --rm devsecops-demo
 # optionally: docker run --rm -e APP_SECRET=placeholder devsecops-demo
@@ -152,3 +152,7 @@ pip-audit -r requirements.txt -r requirements-dev.txt
 - No real secrets appear anywhere in this project — only the labelled
   placeholder — and no scan results or metrics are claimed, because the
   pipeline has not run against a live repository yet.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
