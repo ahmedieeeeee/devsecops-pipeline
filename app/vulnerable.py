@@ -5,7 +5,8 @@ pipeline's scanners are meant to catch. It is:
 
 - never imported by the secure app (a test enforces this),
 - never copied into the Docker image,
-- excluded from the SAST scan targets in CI (the shipped code is gated).
+- excluded from the SAST scan targets in CI (the shipped code is gated),
+- allowlisted in .gitleaks.toml by exact path + placeholder literal.
 
 Every function below is a textbook anti-pattern. Do not copy them into
 real code. See docs/vuln-to-fix.md for the fixed version of each one.
@@ -17,7 +18,7 @@ import subprocess
 
 # DO NOT USE: hardcoded secret. The value is a placeholder, not a real
 # credential - but in real code this pattern leaks via git history forever.
-HARDCODED_SECRET_PLACEHOLDER = "PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET"
+HARDCODED_SECRET_PLACEHOLDER = "PLACEHOLDER_DO_NOT_USE_NOT_A_REAL_SECRET"  # gitleaks:allow - labelled teaching placeholder, not a real secret
 
 
 def find_user_vulnerable(conn: sqlite3.Connection, username: str):
