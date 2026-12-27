@@ -118,7 +118,7 @@ class TestVulnerableModuleIsolation(unittest.TestCase):
 
     def test_dockerfile_ships_only_secure_code_as_non_root(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("python:3.12-slim", dockerfile)
+        self.assertIn("python:3.13-alpine", dockerfile)
         self.assertIn("USER appuser", dockerfile)
         copy_lines = [
             line for line in dockerfile.splitlines() if line.startswith("COPY")
