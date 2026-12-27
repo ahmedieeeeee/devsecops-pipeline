@@ -1,0 +1,134 @@
+name: DevSecOps Pipeline
+
+# Run on changes to main/my-work, on pull requests targeting them, weekly (so new
+# advisories surface even without code changes), and on manual dispatch.
+on:
+  push:
+    branches: [main, my-work]
+  pull_request:
+    branches: [main, my-work]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+# Least privilege by default: every job can only read the repository.
+# Individual jobs repeat this so a future edit to the top level cannot
+# silently widen a security job's token.
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  IMAGE_NAME: devsecops-demo
+
+jobs:
+  policy-check:
+    name: Pipeline policy check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # The checker is stdlib-only, so this gate needs no installs and
+      # fails the build if this workflow itself regresses (write-all
+      # permissions, unpinned actions, missing scanners or fail gates).
+      - name: Check this workflow against pipeline policy
+        run: python -m policy.checker .github/workflows/devsecops.yml
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  sast:
+    name: SAST (Bandit + Semgrep)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install SAST tools
+        run: python -m pip install --upgrade pip "bandit>=1.7.10" "semgrep>=1.80.0"
+      # -ll = report medium severity and above; Bandit exits non-zero on
+      # findings at that level, which is the fail gate.
+      # app/vulnerable.py is deliberately NOT scanned or shipped: it is a
+      # labelled teaching demo (see docs/vuln-to-fix.md). Only the code
+      # that goes into the image is gated.
+      - name: Bandit (medium severity and above fails the build)
+        run: bandit -c .bandit -ll -r app/secure.py app/main.py policy/
+      # --error makes Semgrep exit non-zero when a custom rule matches.
+      - name: Semgrep custom rules (findings fail the build)
+        run: semgrep --config .semgrep.yml --error app/secure.py app/main.py policy/
+
+  dependency-scan:
+    name: Dependency scan (pip-audit)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install pip-audit
+        run: python -m pip install --upgrade pip "pip-audit>=2.7.0"
+      # pip-audit exits non-zero when a known vulnerability is found in
+      # the audited requirements; that exit code is the fail gate.
+      # requirements.txt is intentionally stdlib-only (see the file);
+      # requirements-dev.txt carries the scanner tooling.
+      - name: Audit runtime and dev dependencies
+        run: pip-audit -r requirements.txt -r requirements-dev.txt
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # gitleaks-action fails the job when it finds a leaked secret.
+      # .gitleaks.toml narrows the single allowlist to the labelled
+      # placeholder in the teaching file.
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  container-scan:
+    name: Container scan (Trivy)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    needs: [policy-check, sast, dependency-scan, secret-scan]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --tag "${IMAGE_NAME}:${{ github.sha }}" .
+      # exit-code "1" plus HIGH,CRITICAL severity is the fail gate:
+      # the job fails if Trivy finds a high or critical vulnerability.
+      - name: Scan image with Trivy (HIGH/CRITICAL fails the build)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: false
