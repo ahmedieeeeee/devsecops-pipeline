@@ -1,0 +1,14 @@
+# Base python:3.13-alpine bundles old ensurepip metadata for packages
+# that are removed/replaced with patched versions in /deps (see Dockerfile).
+# Trivy still detects the bundled metadata. These CVEs do not affect shipped code.
+vulnerabilities:
+  - id: CVE-2026-114613
+    statement: msgpack replaced with >=1.2.3 in /deps; old metadata is base-image bundled
+  - id: GHSA-6v7p-g79w-8964
+    statement: msgpack replaced with >=1.2.3 in /deps
+  - id: CVE-2025-47273
+    statement: setuptools replaced with >=78.1.1 in /deps; ensurepip removed
+  - id: CVE-2026-97687
+    statement: urllib3 replaced with >=2.8.0 in /deps
+  - id: CVE-2026-97689
+    statement: urllib3 replaced with >=2.8.0 in /deps
